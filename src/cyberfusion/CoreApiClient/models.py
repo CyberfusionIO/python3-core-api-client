@@ -1104,6 +1104,7 @@ class NodeGroupEnum(StrEnum):
     GHOSTSCRIPT = "Ghostscript"
     FFMPEG = "FFmpeg"
     DOCKER = "Docker"
+    PODMAN = 'Podman'
     MEILISEARCH = "Meilisearch"
     NEW_RELIC = "New Relic"
     MALDET = "maldet"
@@ -1657,6 +1658,12 @@ class ClusterIncludes(BaseCoreApiModel):
     customer: Optional[CustomerResource]
 
 
+class CreationStatusEnum(StrEnum):
+    CREATING = 'Creating'
+    FAILED = 'Failed'
+    SUCCEEDED = 'Succeeded'
+
+
 class ClusterResource(BaseCoreApiModel):
     id: int
     created_at: datetime
@@ -1667,6 +1674,7 @@ class ClusterResource(BaseCoreApiModel):
     description: constr(pattern=r"^[a-zA-Z0-9-_. ]+$", min_length=1, max_length=255)
     includes: ClusterIncludes
     nfs_enabled: bool
+    creation_status: CreationStatusEnum
     is_ready: bool
     create_task_collection_uuid: Optional[UUID4]
     last_health_checks_refresh_task_collection_uuid: Optional[UUID4]
@@ -1971,6 +1979,7 @@ class NodeResource(BaseCoreApiModel):
     load_balancer_health_checks_groups_pairs: Dict[NodeGroupEnum, List[NodeGroupEnum]]
     groups_properties: NodeGroupsProperties
     is_ready: bool
+    creation_status: CreationStatusEnum
     create_task_collection_uuid: Optional[UUID4]
     deployment_status: DeploymentStatusEnum
     includes: NodeIncludes
@@ -2502,6 +2511,7 @@ class NodeAddOnResource(BaseCoreApiModel):
     node_id: int
     product: constr(pattern=r"^[a-zA-Z0-9 ]+$", min_length=1, max_length=64)
     quantity: int
+    creation_status: CreationStatusEnum
     is_ready: bool
     create_task_collection_uuid: Optional[UUID4]
     includes: NodeAddOnIncludes
@@ -2648,6 +2658,7 @@ class BorgArchiveResource(BaseCoreApiModel):
     borg_repository_id: int
     name: constr(pattern=r"^[a-zA-Z0-9-_]+$", min_length=1, max_length=64)
     is_manually_created: bool
+    creation_status: CreationStatusEnum
     is_ready: bool
     create_task_collection_uuid: Optional[UUID4]
     includes: BorgArchiveIncludes
@@ -2665,6 +2676,7 @@ class CmsResource(BaseCoreApiModel):
     cluster_id: int
     software_name: CmsSoftwareNameEnum
     is_manually_created: bool
+    creation_status: CreationStatusEnum
     is_ready: bool
     install_task_collection_uuid: Optional[UUID4]
     version: Optional[constr(pattern=r"^[0-9.]+$", min_length=1, max_length=20)]
@@ -3541,6 +3553,7 @@ class BorgArchivesSearchRequest(BaseCoreApiModel):
     borg_repository_id: Optional[int] = None
     is_manually_created: Optional[bool] = None
     is_ready: Optional[bool] = None
+    creation_status: CreationStatusEnum | None = None
     name: Optional[str] = None
 
 
@@ -3653,6 +3666,7 @@ class ClustersSearchRequest(BaseCoreApiModel):
     cephfs_enabled: Optional[bool] = None
     nfs_enabled: Optional[bool] = None
     is_ready: Optional[bool] = None
+    creation_status: CreationStatusEnum | None = None
 
 
 class ClustersSinglestorePropertiesSearchRequest(BaseCoreApiModel):
@@ -3666,6 +3680,7 @@ class CmsesSearchRequest(BaseCoreApiModel):
     software_name: Optional[CmsSoftwareNameEnum] = None
     is_manually_created: Optional[bool] = None
     is_ready: Optional[bool] = None
+    creation_status: CreationStatusEnum | None = None
     virtual_host_id: Optional[int] = None
 
 
@@ -3832,6 +3847,7 @@ class NodeAddOnsSearchRequest(BaseCoreApiModel):
     product: Optional[str] = None
     quantity: Optional[int] = None
     is_ready: Optional[bool] = None
+    creation_status: CreationStatusEnum | None = None
 
 
 class NodesSearchRequest(BaseCoreApiModel):
@@ -3841,6 +3857,7 @@ class NodesSearchRequest(BaseCoreApiModel):
     groups: Optional[NodeGroupEnum] = None
     comment: Optional[str] = None
     is_ready: Optional[bool] = None
+    creation_status: CreationStatusEnum | None = None
 
 
 class ObjectLogsSearchRequest(BaseCoreApiModel):
@@ -4436,116 +4453,128 @@ class HealthCheckSeverityEnum(StrEnum):
 
 
 class HealthCheckTypeEnum(StrEnum):
-    INNODB_BUFFER_POOL_SIZE_SUFFICIENT = "InnoDB buffer pool size sufficient"
-    FPM_POOL_PHP_VERSION_UP_TO_DATE = "FPM pool PHP version up to date"
-    UNIX_USER_PHP_VERSION_UP_TO_DATE = "UNIX user PHP version up to date"
-    DATABASE_ENCRYPTION_AT_REST_ENABLED = "Database encryption at rest enabled"
-    AUTOMATIC_OS_UPGRADES_ENABLED = "Automatic OS upgrades enabled"
-    OPTIMISING_FOR_DATABASE_ENABLED = "Optimising for database enabled"
-    QUIC_ENABLED_FOR_DOMAIN_ROUTER = "QUIC enabled for domain router"
-    DATABASE_INDEXES_CREATED = "Database indexes created"
-    WOOCOMMERCE_HPOS_ENABLED = "WooCommerce HPOS enabled"
-    SERVER_WP_CRON_ENABLED = "Server wp-cron enabled"
-    CMS_VERSION_UP_TO_DATE = "CMS version up to date"
-    PHPMYADMIN_RESTRICTED_TO_SPECIFIC_IP_NETWORKS = (
-        "phpMyAdmin restricted to specific IP networks"
+    TOO_LITTLE_MEMORY_FOR_MARIADB = 'Too little memory for MariaDB'
+    FPM_POOL_S_PHP_VERSION_GETS_NO_MORE_SECURITY_UPDATES = (
+        'FPM pool\'s PHP version gets no more security updates'
     )
-    UNIX_USER_PASSWORD_LOGIN_DISABLED = "UNIX user password login disabled"
-    FIREWALL_RULE_RESTRICTED_TO_SPECIFIC_IP_NETWORKS = (
-        "Firewall rule restricted to specific IP networks"
+    UNIX_USER_S_PHP_VERSION_GETS_NO_MORE_SECURITY_UPDATES = (
+        'UNIX user\'s PHP version gets no more security updates'
     )
-    CERTIFICATE_NOT_EXPIRED = "Certificate not expired"
-    SECURITY_TXT_POLICY_NOT_EXPIRED = "Security TXT policy not expired"
+    DATABASE_ENCRYPTION_OFF = 'Database encryption off'
+    AUTOMATIC_OPERATING_SYSTEM_UPDATES_OFF = 'Automatic operating system updates off'
+    DATABASE_OPTIMISING_OFF = 'Database optimising off'
+    QUIC_OFF_FOR_DOMAIN = 'QUIC off for domain'
+    WORDPRESS_DATABASE_INDEXES_MISSING = 'WordPress database indexes missing'
+    WOOCOMMERCE_HPOS_OFF = 'WooCommerce HPOS off'
+    SERVER_CRON_OFF_FOR_WORDPRESS = 'Server cron off for WordPress'
+    INSECURE_CMS_VERSION = 'Insecure CMS version'
+    PHPMYADMIN_OPEN_TO_EVERYONE = 'phpMyAdmin open to everyone'
+    PASSWORD_LOGIN_ON_FOR_UNIX_USER = 'Password login on for UNIX user'
+    SERVICE_OPEN_TO_EVERYONE = 'Service open to everyone'
+    CERTIFICATE_EXPIRED = 'Certificate expired'
+    SECURITY_TXT_POLICY_EXPIRED = 'security.txt policy expired'
 
 
-class HealthCheckDataInnodbBufferPoolSizeSufficient(BaseCoreApiModel):
-    check_type: Literal["InnoDB buffer pool size sufficient"] = (
-        "InnoDB buffer pool size sufficient"
+class HealthCheckDataAutomaticOperatingSystemUpdatesOff(BaseCoreApiModel):
+    check_type: Literal['Automatic operating system updates off'] = (
+        'Automatic operating system updates off'
+    )
+
+
+class HealthCheckDataCertificateExpired(BaseCoreApiModel):
+    check_type: Literal['Certificate expired'] = (
+        'Certificate expired'
+    )
+
+
+class HealthCheckDataDatabaseEncryptionOff(BaseCoreApiModel):
+    check_type: Literal['Database encryption off'] = (
+        'Database encryption off'
+    )
+
+
+class HealthCheckDataDatabaseOptimisingOff(BaseCoreApiModel):
+    check_type: Literal['Database optimising off'] = (
+        'Database optimising off'
+    )
+
+
+class HealthCheckDataFirewallRuleOpenToEveryone(BaseCoreApiModel):
+    check_type: Literal['Service open to everyone'] = (
+        'Service open to everyone'
+    )
+
+
+class HealthCheckDataFpmPoolPhpVersionWithoutSecurityUpdates(BaseCoreApiModel):
+    check_type: Literal["FPM pool's PHP version gets no more security updates"] = (
+        "FPM pool's PHP version gets no more security updates"
+    )
+    security_support_ends_at: Optional[datetime]
+
+
+class HealthCheckDataInsecureCmsVersion(BaseCoreApiModel):
+    check_type: Literal['Insecure CMS version'] = (
+        'Insecure CMS version'
+    )
+    version: str
+
+
+class HealthCheckDataPasswordLoginOnForUnixUser(BaseCoreApiModel):
+    check_type: Literal['Password login on for UNIX user'] = (
+        'Password login on for UNIX user'
+    )
+
+
+class HealthCheckDataPhpmyadminOpenToEveryone(BaseCoreApiModel):
+    check_type: Literal['phpMyAdmin open to everyone'] = (
+        'phpMyAdmin open to everyone'
+    )
+
+
+class HealthCheckDataQuicOffForDomainRouter(BaseCoreApiModel):
+    check_type: Literal['QUIC off for domain'] = (
+        'QUIC off for domain'
+    )
+
+
+class HealthCheckDataSecurityTxtPolicyExpired(BaseCoreApiModel):
+    check_type: Literal['security.txt policy expired'] = (
+        'security.txt policy expired'
+    )
+
+
+class HealthCheckDataServerCronOffForWordpress(BaseCoreApiModel):
+    check_type: Literal['Server cron off for WordPress'] = (
+        'Server cron off for WordPress'
+    )
+
+
+class HealthCheckDataTooLittleMemoryForMariadb(BaseCoreApiModel):
+    check_type: Literal['Too little memory for MariaDB'] = (
+        'Too little memory for MariaDB'
     )
     current_bytes: int
     target_bytes: int
 
 
-class HealthCheckDataFpmPoolPhpVersionUpToDate(BaseCoreApiModel):
-    check_type: Literal["FPM pool PHP version up to date"] = (
-        "FPM pool PHP version up to date"
+class HealthCheckDataUnixUserPhpVersionWithoutSecurityUpdates(BaseCoreApiModel):
+    check_type: Literal["UNIX user's PHP version gets no more security updates"] = (
+        (
+            "UNIX user's PHP version gets no more security updates"
+        )
     )
     security_support_ends_at: Optional[datetime]
 
 
-class HealthCheckDataUnixUserPhpVersionUpToDate(BaseCoreApiModel):
-    check_type: Literal["UNIX user PHP version up to date"] = (
-        "UNIX user PHP version up to date"
-    )
-    security_support_ends_at: Optional[datetime]
-
-
-class HealthCheckDataDatabaseEncryptionAtRestEnabled(BaseCoreApiModel):
-    check_type: Literal["Database encryption at rest enabled"] = (
-        "Database encryption at rest enabled"
+class HealthCheckDataWoocommerceHposOff(BaseCoreApiModel):
+    check_type: Literal['WooCommerce HPOS off'] = (
+        'WooCommerce HPOS off'
     )
 
 
-class HealthCheckDataAutomaticOsUpgradesEnabled(BaseCoreApiModel):
-    check_type: Literal["Automatic OS upgrades enabled"] = (
-        "Automatic OS upgrades enabled"
-    )
-
-
-class HealthCheckDataOptimisingForDatabaseEnabled(BaseCoreApiModel):
-    check_type: Literal["Optimising for database enabled"] = (
-        "Optimising for database enabled"
-    )
-
-
-class HealthCheckDataQuicEnabledForDomainRouter(BaseCoreApiModel):
-    check_type: Literal["QUIC enabled for domain router"] = (
-        "QUIC enabled for domain router"
-    )
-
-
-class HealthCheckDataDatabaseIndexesCreated(BaseCoreApiModel):
-    check_type: Literal["Database indexes created"] = "Database indexes created"
-
-
-class HealthCheckDataWoocommerceHposEnabled(BaseCoreApiModel):
-    check_type: Literal["WooCommerce HPOS enabled"] = "WooCommerce HPOS enabled"
-
-
-class HealthCheckDataServerWpCronEnabled(BaseCoreApiModel):
-    check_type: Literal["Server wp-cron enabled"] = "Server wp-cron enabled"
-
-
-class HealthCheckDataCmsVersionUpToDate(BaseCoreApiModel):
-    check_type: Literal["CMS version up to date"] = "CMS version up to date"
-    version: str
-
-
-class HealthCheckDataPhpmyadminRestrictedToSpecificIpNetworks(BaseCoreApiModel):
-    check_type: Literal["phpMyAdmin restricted to specific IP networks"] = (
-        "phpMyAdmin restricted to specific IP networks"
-    )
-
-
-class HealthCheckDataUnixUserPasswordLoginDisabled(BaseCoreApiModel):
-    check_type: Literal["UNIX user password login disabled"] = (
-        "UNIX user password login disabled"
-    )
-
-
-class HealthCheckDataFirewallRuleRestrictedToSpecificIpNetworks(BaseCoreApiModel):
-    check_type: Literal["Firewall rule restricted to specific IP networks"] = (
-        "Firewall rule restricted to specific IP networks"
-    )
-
-
-class HealthCheckDataCertificateNotExpired(BaseCoreApiModel):
-    check_type: Literal["Certificate not expired"] = "Certificate not expired"
-
-
-class HealthCheckDataSecurityTxtPolicyNotExpired(BaseCoreApiModel):
-    check_type: Literal["Security TXT policy not expired"] = (
-        "Security TXT policy not expired"
+class HealthCheckDataWordpressDatabaseIndexesMissing(BaseCoreApiModel):
+    check_type: Literal['WordPress database indexes missing'] = (
+        'WordPress database indexes missing'
     )
 
 
@@ -4575,22 +4604,22 @@ class HealthCheckResource(BaseCoreApiModel):
     object_model_name: ObjectModelNameEnum
     object_id: int
     data: Union[
-        HealthCheckDataInnodbBufferPoolSizeSufficient,
-        HealthCheckDataFpmPoolPhpVersionUpToDate,
-        HealthCheckDataUnixUserPhpVersionUpToDate,
-        HealthCheckDataDatabaseEncryptionAtRestEnabled,
-        HealthCheckDataAutomaticOsUpgradesEnabled,
-        HealthCheckDataOptimisingForDatabaseEnabled,
-        HealthCheckDataQuicEnabledForDomainRouter,
-        HealthCheckDataDatabaseIndexesCreated,
-        HealthCheckDataWoocommerceHposEnabled,
-        HealthCheckDataServerWpCronEnabled,
-        HealthCheckDataCmsVersionUpToDate,
-        HealthCheckDataPhpmyadminRestrictedToSpecificIpNetworks,
-        HealthCheckDataUnixUserPasswordLoginDisabled,
-        HealthCheckDataFirewallRuleRestrictedToSpecificIpNetworks,
-        HealthCheckDataCertificateNotExpired,
-        HealthCheckDataSecurityTxtPolicyNotExpired,
+        HealthCheckDataTooLittleMemoryForMariadb
+        | HealthCheckDataFpmPoolPhpVersionWithoutSecurityUpdates
+        | HealthCheckDataUnixUserPhpVersionWithoutSecurityUpdates
+        | HealthCheckDataDatabaseEncryptionOff
+        | HealthCheckDataAutomaticOperatingSystemUpdatesOff
+        | HealthCheckDataDatabaseOptimisingOff
+        | HealthCheckDataQuicOffForDomainRouter
+        | HealthCheckDataWordpressDatabaseIndexesMissing
+        | HealthCheckDataWoocommerceHposOff
+        | HealthCheckDataServerCronOffForWordpress
+        | HealthCheckDataInsecureCmsVersion
+        | HealthCheckDataPhpmyadminOpenToEveryone
+        | HealthCheckDataPasswordLoginOnForUnixUser
+        | HealthCheckDataFirewallRuleOpenToEveryone
+        | HealthCheckDataCertificateExpired
+        | HealthCheckDataSecurityTxtPolicyExpired
     ] = Field(..., discriminator="check_type")
     motivation: HealthCheckMotivationResource
     deployment_status: DeploymentStatusEnum
